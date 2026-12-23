@@ -200,7 +200,7 @@ noLeavesGainTable <- function(xgb_model, data) {
     . <- Cover <- parentsCover <- interaction <- Node <- Gain <- depth <- NULL
 
   treeList <- calculateGain(xgb_model, data)
-  trees <- rbindlist(treeList)
+  trees <- rbindlist(treeList, fill = TRUE)
   trees <- trees[Feature != "Leaf", .(Tree, Node, name_pair, parentsGain, childsGain, Cover,
                                       parentsCover, Feature, Gain, parentsName, interaction, depth)]
 

@@ -42,7 +42,7 @@ lollipop <- function(xgb_model, data){
   Feature <- Gain <- Node <- Tree <- ID <- depth <-
     interaction <- . <- parentsName <- name_pair <- NULL
 
-  trees = rbindlist(calculateGain(xgb_model, data))
+  trees = rbindlist(calculateGain(xgb_model, data), fill = TRUE)
   roots <- trees[Node == 0, .(Gain, Feature, Tree, ID, depth)]
   nodes <- trees[Feature != "Leaf", .(Gain,
                                       Feature,

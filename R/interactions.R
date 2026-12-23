@@ -66,10 +66,15 @@ interactions <- function(xgb_model, data, option = "interactions"){
 
   if (option == "interactions") {
     gainTable <- importanceInteraction(xgb_model, data)[, .(Feature, sumGain, frequency)]
-    gainTable <-gainTable[, `:=`(Parent = as.vector(unlist(map(strsplit(gainTable[, Feature], "[:]"), 1))),
-                                 Child = as.vector(unlist(map(strsplit(gainTable[, Feature], "[:]"), 2))))]
-    gainTable <- gainTable[, -1]
-    gainTable <- gainTable[,.(Parent, Child, sumGain, frequency)]
+    if (nrow(gainTable) == 0) {
+      gainTable <- data.table(Parent = character(0), Child = character(0),
+                              sumGain = numeric(0), frequency = integer(0))
+    } else {
+      gainTable <-gainTable[, `:=`(Parent = as.vector(unlist(map(strsplit(gainTable[, Feature], "[:]"), 1))),
+                                   Child = as.vector(unlist(map(strsplit(gainTable[, Feature], "[:]"), 2))))]
+      gainTable <- gainTable[, -1]
+      gainTable <- gainTable[,.(Parent, Child, sumGain, frequency)]
+    }
   }
   if (option == "pairs") {
     gainTable <- calculatePairsGainTable(xgb_model, data)
@@ -84,9 +89,13 @@ calculatePairsGainTable <- function(xgb_model, data) {
   name_pair <- childsGain <- Parent <- Child <- sumGain <- N <- . <- NULL
 
   treeList <- calculateGain(xgb_model, data)
-  trees <- rbindlist(treeList)
+  trees <- rbindlist(treeList, fill = TRUE)
 
   importanceCount <- data.table(table(trees[, "name_pair"],dnn = "name_pair"))
+  if (nrow(importanceCount) == 0 || !("name_pair" %in% names(importanceCount))) {
+    return(data.table(Parent = character(0), Child = character(0),
+                      sumGain = numeric(0), frequency = integer(0)))
+  }
   importanceGain <- trees[, .(sumGain = sum(childsGain)), by = "name_pair"]
   importance <- merge(importanceCount, importanceGain, by = "name_pair")
   importance <-
