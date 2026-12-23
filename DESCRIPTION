@@ -34,7 +34,8 @@ Suggests:
     Matrix,
     knitr,
     rmarkdown,
-    lightgbm
+    lightgbm,
+    testthat
 VignetteBuilder: knitr
 URL: https://github.com/ModelOriented/EIX
 BugReports: https://github.com/ModelOriented/EIX/issues

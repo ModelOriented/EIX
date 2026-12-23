@@ -17,11 +17,19 @@
 calculateGain <- function(xgb.model, data) {
 
   leaf <- Feature <- Yes <- No <- ID <- parentsGain <- Gain <- parentsCover <-
-    Cover <- name_pair <- childsGain <- depth <- parentsName <- NULL
+    Cover <- name_pair <- childsGain <- depth <- parentsName <- interaction <- NULL
 
   trees = tableOfTrees(xgb.model, data)
-  trees[, leaf := Feature == "Leaf"]
-  trees$depth <- 0
+  trees[, `:=`(
+    leaf = Feature == "Leaf",
+    depth = 0,
+    parentsGain = NA_real_,
+    parentsCover = NA_real_,
+    name_pair = NA_character_,
+    childsGain = NA_real_,
+    parentsName = NA_character_,
+    interaction = NA
+  )]
   treeList = split(trees, as.factor(trees$Tree))
 
   for (tree in treeList) {
@@ -91,7 +99,7 @@ tableOfTrees <- function(model, data) {
 
     lgb.trees <- lgb.trees[, count := ifelse(is.na(split_feature), leaf_count, internal_count)]
 
-    lgb.trees <- lgb.trees[, max := max(split_index, na.rm = TRUE), by = tree_index]
+    lgb.trees <- lgb.trees[, max := if (all(is.na(split_index))) -1 else max(split_index, na.rm = TRUE), by = tree_index]
 
     #UWAGA: nie jest tu istotne rodzaj nierówności, interesuje nas, że ktoś jest rodzicem, a nie, czy idzie w prawo i w lewo, dlatego losowe przypisanie Yes, No
 
@@ -103,7 +111,7 @@ tableOfTrees <- function(model, data) {
                               Leaf_old_num=leaf_index)]
     trees[, `:=`(ID = paste(Tree, Node, sep = "-"))]
 
-    trees[, flag := FALSE]
+    trees[, `:=`(Yes = NA_character_, No = NA_character_, flag = FALSE)]
     treeList = split(trees, as.factor(trees$Tree))
 
     for (tree in treeList) {
@@ -127,7 +135,9 @@ tableOfTrees <- function(model, data) {
         }
       }
     }
-    trees <- rbindlist(treeList)
+    if (length(treeList) > 0) {
+      trees <- rbindlist(treeList, fill = TRUE)
+    }
     trees[, .(Tree, Node, ID, Feature, Split,  Yes, No, Missing,   Gain, Cover)]
     return(trees[, .(Tree, Node, ID, Feature, Split,  Yes, No, Missing,   Gain, Cover,Leaf_old_num)][])
   }
